@@ -1,0 +1,38 @@
+name: Apply compiled patch
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apply-patch
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verifier les fichiers d entree
+        run: |
+          md5sum index.html offisante-complete.html
+          echo "d9eeafbf7f3888bc7b6135d33f2e83d8  index.html" | md5sum -c -
+          echo "d9eeafbf7f3888bc7b6135d33f2e83d8  offisante-complete.html" | md5sum -c -
+      - name: Appliquer le patch S41 (barre laterale BPM)
+        run: |
+          node deploy/patch-compiled-sidebar.cjs index.html
+          node deploy/patch-compiled-sidebar.cjs offisante-complete.html
+      - name: Empreintes
+        run: |
+          md5sum index.html offisante-complete.html
+          git hash-object index.html offisante-complete.html
+      - name: Committer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html offisante-complete.html
+          git diff --staged --quiet && echo "aucun changement" || (git commit -m "Site 26/12 : S41 barre laterale BPM (patch compile)" && git push)
